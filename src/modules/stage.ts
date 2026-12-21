@@ -12,7 +12,8 @@ import {
   findExitStageBtn,
   findPrepareMsg,
   findStageEscBtn,
-  findChatBtn,
+  isStageLoaded,
+  readPrepareStatus,
 } from "../config/regions"
 import { isInLobby } from "./lobby.js"
 
@@ -21,21 +22,32 @@ const availablePlaybackFiles = () => {
   return [...file.readPathSync("assets/playbacks")].map((path) => path.replace(/\\/g, "/"))
 }
 const playStage = async (playbacks: string[]) => {
+  let joined = false
+  let lastStatus = ""
   if (
     !(await waitForAction(
       () => findStageEscBtn() !== void 0 || findBottomBtnText("返回大厅") !== void 0,
       async () => {
-        findBottomBtnText("开始游戏")?.click()
-        findBottomBtnText("准备", true)?.click()
-        // 判断是否已经加入准备区
-        if (findPrepareMsg()) {
-          log.info("加入准备区...")
-          // await sleep(3e3) // 等待提示消失再按
-          clickToPrepare() // 第一次按让提示消失
-          await sleep(500)
-          clickToPrepare() // 第二次才真正按到
-          await assertRegionDisappearing(findPrepareMsg, "等待加入准备区提示消失超时")
+        if (!joined) {
+          const status = readPrepareStatus()
+          if (status && status !== lastStatus) {
+            log.info("准备区 OCR: {status}", status)
+            lastStatus = status
+          }
+          // OCR 有时会把 0/1 读成 0A
+          if (/^准备[区去]0(?:\/1|A)$/i.test(status)) {
+            const hasPrompt = findPrepareMsg()
+            clickToPrepare()
+            if (hasPrompt) await sleep(1500)
+            return
+          }
+          if (status !== "准备区1/1") {
+            if (!lastStatus) findBottomBtnText("准备", true)?.click()
+            return
+          }
+          joined = true
         }
+        findBottomBtnText("开始游戏")?.click()
       },
       { maxAttempts: 60 },
     ))
@@ -61,8 +73,8 @@ const playStage = async (playbacks: string[]) => {
 
   // 等待奇域加载完成
   log.info("检查奇域加载情况...")
-  if(!(await waitForAction(() => findChatBtn() !== void 0)))
-    throw new Error("奇域加载超时")
+  if (!(await waitForAction(isStageLoaded)))
+    throw new Error("奇域加载超时，未识别到关卡开场文字")
 
   // 执行随机通关回放文件
   await execStagePlayback(playbacks)

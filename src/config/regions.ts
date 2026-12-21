@@ -169,9 +169,37 @@ const findPrepareMsg = () => {
     contains: true,
   })
 }
-// 奇域内：检查是否已进入奇域
-const findChatBtn = () => {
-  return findTextWithinBounds("Enter", 75, 1015, 120, 40, { contains: true })
+// 房间：读取准备区人数
+const readPrepareStatus = () => {
+  const screen = captureGameRegion()
+  try {
+    const regions = screen.findMulti(RecognitionObject.ocr(610, 115, 140, 35))
+    const texts: string[] = []
+    for (let i = 0; i < regions.count; i++) texts.push(regions[i].text)
+    return texts.join("").replace(/\s/g, "")
+  } finally {
+    screen.dispose()
+  }
+}
+// 奇域内：匹配关卡开场文字中的任意一个字
+const stageIntro =
+  "致屏幕前的你现在还能够进入这个奇域的你一定收藏了这个关卡吧很不幸" +
+  "因为大家的速刷我成为多托雷后的第一个作品就这样被官方下架" +
+  "但我仍愿为大家保留这样一个渠道请永远收藏这一个奇域发挥它的价值到最后一刻吧" +
+  "蒂莱尔并没有死那只是另一只丘丘人罢了而命运的织机终会发挥它的价值蒂莱尔要回家了"
+
+const isStageLoaded = () => {
+  const screen = captureGameRegion()
+  try {
+    const regions = screen.findMulti(RecognitionObject.ocr(160, 275, 600, 560))
+    const texts: string[] = []
+    for (let i = 0; i < regions.count; i++) texts.push(regions[i].text)
+    const match = [...texts.join("")].find(char => stageIntro.includes(char))
+    if (match) log.info("关卡开场文字命中: {match}", match)
+    return match !== undefined
+  } finally {
+    screen.dispose()
+  }
 }
 // 存档：查找奇域收藏
 const findBeyondFavoritesBtn = () => {
@@ -317,11 +345,12 @@ export {
   findManageStagesBtn,
   findPaimon,
   findPrepareMsg,
+  readPrepareStatus,
   findSaveToDeletePos,
   // findSearchWonderlandBtn,
   // findSearchWonderlandInput,
   // findSearchWonderlandThrottleMsg,
   findStageEscBtn,
   // findUidText,
-  findChatBtn
+  isStageLoaded,
 }
