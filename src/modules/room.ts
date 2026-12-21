@@ -27,8 +27,7 @@ const goToRecommendedWonderlands = async () => {
   )
 }
 
-// 创建并进入奇域房间
-const createRoom = async () => {
+export const openFavorites = async () => {
   await goToRecommendedWonderlands()
 
   log.info("打开奇域收藏...")
@@ -41,7 +40,11 @@ const createRoom = async () => {
     },
     { maxAttempts: 5 }
   )
+}
 
+// 创建并进入奇域房间
+const createRoom = async () => {
+  await openFavorites()
   log.info("打开奇域介绍...")
   await assertRegionAppearing(
     findCreateRoomBtn,

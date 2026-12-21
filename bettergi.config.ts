@@ -16,7 +16,7 @@ export default defineConfig({
   watch: ["src/settings.ts"],
   // 清单信息
   manifest: {
-    name: "千星奇域每周4000经验",
+    name: "千星奇域每日双关",
     bgi_version: "0.54.0", // 该脚本适用的 BetterGI 最低版本
     saved_files: ["store/*.json", "assets/playbacks/*.json"] // 脚本升级时需保留还原的文件/文件夹
   },
@@ -25,6 +25,6 @@ export default defineConfig({
   // 调试配置
   bettergi: {
     enable: true,
-    outDir: "千星奇域每周4000经验"
+    outDir: "千星奇域每日双关"
   }
 })

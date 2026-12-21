@@ -1,8 +1,8 @@
-name: Build & Release (dist)
+name: Build & Release (Daily)
 
 on:
   push:
-    branches: [weekly4000]
+    branches: [daily]
   workflow_dispatch:
 
 permissions:
@@ -39,11 +39,11 @@ jobs:
         run: |
           REPO_NAME="${GITHUB_REPOSITORY##*/}"
           VERSION="$(node -p "require('./package.json').version")"
-          ZIP_NAME="${REPO_NAME}-${VERSION}.zip"
+          ZIP_NAME="${REPO_NAME}-daily-${VERSION}.zip"
           echo "repo_name=$REPO_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=daily-v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Zip dist
         shell: bash
@@ -82,7 +82,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: ${{ steps.meta.outputs.repo_name }} ${{ steps.meta.outputs.version }}
+          name: 千星奇域每日双关 ${{ steps.meta.outputs.version }}
+          make_latest: "true"
           files: ${{ steps.meta.outputs.zip_name }}
           body_path: RELEASE_BODY.md
           generate_release_notes: true

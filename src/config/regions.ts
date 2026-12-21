@@ -1,7 +1,6 @@
 import {
   findImageWithinBounds,
   findTextWithinBounds,
-  findTextWithinListView,
 } from "@bettergi/utils"
 
 // 通用：查找确认按钮
@@ -169,18 +168,31 @@ const findPrepareMsg = () => {
     contains: true,
   })
 }
-// 房间：读取准备区人数
-const readPrepareStatus = () => {
+const readText = (x: number, y: number, w: number, h: number) => {
   const screen = captureGameRegion()
   try {
-    const regions = screen.findMulti(RecognitionObject.ocr(610, 115, 140, 35))
+    const regions = screen.findMulti(RecognitionObject.ocr(x, y, w, h))
     const texts: string[] = []
     for (let i = 0; i < regions.count; i++) texts.push(regions[i].text)
-    return texts.join("").replace(/\s/g, "")
+    return texts.join("")
   } finally {
     screen.dispose()
   }
 }
+const readPrepareStatus = () => readText(610, 115, 140, 35).replace(/\s/g, "")
+
+export const isOutfitShowcaseOpen = () => /[绮衣珍赏]/.test(readText(140, 30, 180, 35))
+
+export const findTopRightClose = () =>
+  findImageWithinBounds("assets/UI_BtnIcon_Close.png", 1720, 0, 200, 130, {
+    useMask: true,
+    threshold: 0.8,
+  })
+
+// 第二关：角色属性中的任意一个汉字出现后开始计时
+export const isSoloStageLoaded = () =>
+  /[生命值攻击力防御暴率伤害增最大充能效率]/.test(readText(735, 875, 495, 110))
+
 // 奇域内：匹配关卡开场文字中的任意一个字
 const stageIntro =
   "致屏幕前的你现在还能够进入这个奇域的你一定收藏了这个关卡吧很不幸" +
@@ -189,67 +201,17 @@ const stageIntro =
   "蒂莱尔并没有死那只是另一只丘丘人罢了而命运的织机终会发挥它的价值蒂莱尔要回家了"
 
 const isStageLoaded = () => {
-  const screen = captureGameRegion()
-  try {
-    const regions = screen.findMulti(RecognitionObject.ocr(160, 275, 600, 560))
-    const texts: string[] = []
-    for (let i = 0; i < regions.count; i++) texts.push(regions[i].text)
-    const match = [...texts.join("")].find(char => stageIntro.includes(char))
-    if (match) log.info("关卡开场文字命中: {match}", match)
-    return match !== undefined
-  } finally {
-    screen.dispose()
-  }
+  const match = [...readText(160, 275, 600, 560)].find(char => stageIntro.includes(char))
+  if (match) log.info("关卡开场文字命中: {match}", match)
+  return match !== undefined
 }
-// 存档：查找奇域收藏
+// 收藏：查找奇域收藏
 const findBeyondFavoritesBtn = () => {
   return findTextWithinBounds("收藏", 0, 880, 200, 200, { contains: true })
 }
-// 存档：查找管理关卡按钮
+// 收藏：通过管理按钮确认收藏页已打开
 const findManageStagesBtn = () => {
   return findTextWithinBounds("管理", 1320, 0, 600, 95, { contains: true })
-}
-// 存档：查找编辑关卡存档按钮
-const findEditStageSaveBtn = () => {
-  return findTextWithinBounds("管理", 1220, 980, 700, 100)
-}
-// 存档：查找要删除的存档位置
-const findSaveToDeletePos = (keyword: string) =>
-  findTextWithinListView(
-    keyword,
-    {
-      x: 210,
-      y: 250,
-      w: 1650,
-      h: 710,
-      scrollLines: 7,
-      lineHeight: 95,
-    },
-    { contains: true },
-  )
-// 存档：查找局外存档列头
-const findExternalSaveColumnPos = () => {
-  return findTextWithinBounds("局外", 55, 190, 1810, 50, { contains: true })
-}
-// 存档：查找删除局外存档复选框已选中状态
-const findDeleteExternalSaveChecked = (colPos: number) => {
-  const iro = findImageWithinBounds(
-    "assets/Checkbox_Checked.png",
-    colPos,
-    250,
-    290,
-    710,
-    {
-      threshold: 0.75,
-      use3Channels: true,
-    },
-  )
-  iro?.drawSelf("group_img")
-  return iro
-}
-// 存档：查找删除关卡存档按钮
-const findDeleteStageSaveBtn = () => {
-  return findTextWithinBounds("删除所选", 1220, 980, 700, 100)
 }
 // 关卡：查找关卡退出按钮
 const findStageEscBtn = () => {
@@ -328,13 +290,9 @@ export {
   findCloseDialog,
   findConfirmBtn,
   findCreateRoomBtn,
-  findDeleteExternalSaveChecked,
-  findDeleteStageSaveBtn,
-  findEditStageSaveBtn,
   // findElementViewBtn,
   findEnterRoomShortcut,
   findExitStageBtn,
-  findExternalSaveColumnPos,
   // findFetchRewardBtn,
   // findFirstSearchResultText,
   clickToChooseFirstLikeResult,
@@ -346,7 +304,6 @@ export {
   findPaimon,
   findPrepareMsg,
   readPrepareStatus,
-  findSaveToDeletePos,
   // findSearchWonderlandBtn,
   // findSearchWonderlandInput,
   // findSearchWonderlandThrottleMsg,
